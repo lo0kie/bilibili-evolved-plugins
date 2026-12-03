@@ -14,7 +14,7 @@ import type { FeedType } from './classify'
 import { seasonStats, seasonTypeOf, setSeasonResolvedListener } from './season'
 
 /**
- * 首页推荐过滤：按类型隐藏首页推荐流里的卡片（直播 / 番剧 / 纪录片 / 电影 / …）。
+ * 首页推荐过滤：按类型隐藏首页推荐流里的卡片（直播 / 赛事 / 番剧 / 纪录片 / 电影 / …）。
  *
  * 只做"隐藏"，不动布局、不改排序 —— 隐藏后剩下的卡片自然回填，
  * B 站的无限滚动会继续往下加载。
@@ -304,8 +304,8 @@ const component: ComponentMetadata = {
   name: NAME,
   displayName: '首页推荐过滤',
   description:
-    '按类型隐藏首页推荐流里的卡片：直播、番剧（含未识别 PGC）、纪录片、电影、国创、' +
-    '综艺、电视剧、课程、广告。默认全部关闭，勾选哪类就隐藏哪类；判定不出的卡片一律保留。',
+    '按类型隐藏首页推荐流里的卡片：直播、赛事、番剧（含未识别 PGC）、纪录片、电影、国创、' +
+    '综艺、电视剧、课程、漫画、广告。默认全部关闭，勾选哪类就隐藏哪类；判定不出的卡片一律保留。',
   author: { name: 'local', link: 'https://github.com/the1812/Bilibili-Evolved' },
   tags: [
     {
@@ -671,6 +671,24 @@ try {
             '<div class="floor-single-card"><a href="//manga.bilibili.com/detail/mc1"><img></a>' +
             '<div class="badge"><span class="floor-title">漫画</span></div></div>',
           want: 'manga',
+        },
+        {
+          // 赛事推荐位：链接是普通投稿，只能靠「赛事 / 游戏赛事」角标识别
+          name: '楼层卡·赛事(视频)',
+          html:
+            '<div class="floor-single-card"><a href="//www.bilibili.com/video/BV1Kzs36kErx"><img></a>' +
+            '<div class="badge"><span class="floor-title">赛事</span></div>' +
+            '<div class="bili-video-card__stats--right"><span>游戏赛事</span></div></div>',
+          want: 'event',
+        },
+        {
+          // 赛事直播：角标是「赛事」，但链接仍是直播，不能抢走「过滤 · 直播」
+          name: '楼层卡·赛事直播(链接优先)',
+          html:
+            '<div class="floor-single-card"><a href="//live.bilibili.com/21622811"><img></a>' +
+            '<div class="badge"><span class="floor-title">赛事</span></div>' +
+            '<div class="bili-video-card__stats--right"><span>游戏赛事</span></div></div>',
+          want: 'live',
         },
         {
           name: '普通投稿',

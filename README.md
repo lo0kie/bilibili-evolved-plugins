@@ -5,10 +5,10 @@
 - **`src/`** —— 独立构建产物（本地「从链接安装」/ 第三方收录用），走相对导入；
 - **`registry/lib/`** —— BE 主仓库形态（`@/` 别名、`defineComponentMetadata`、`index.md` 描述），可直接拷进 BE 的 `registry/lib/components/` 提 PR。
 
-| 模块         | 产物                       | 作用                                                    | 文档                                                 |
-| ------------ | -------------------------- | ------------------------------------------------------- | ---------------------------------------------------- |
-| 顶栏控件管理 | `dist/topbar-controls.js`  | 顶栏控件逐个显隐、间距、边缘对齐、常驻顶部              | [docs/topbar-controls.md](docs/topbar-controls.md)   |
-| 首页推荐过滤 | `dist/home-feed-filter.js` | 按类型隐藏首页推荐卡片：直播 / 番剧 / 纪录片 / 电影 / … | [docs/home-feed-filter.md](docs/home-feed-filter.md) |
+| 模块         | 产物                       | 作用                                                           | 文档                                                 |
+| ------------ | -------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
+| 顶栏控件管理 | `dist/topbar-controls.js`  | 顶栏控件逐个显隐、间距、边缘对齐、常驻顶部                     | [docs/topbar-controls.md](docs/topbar-controls.md)   |
+| 首页推荐过滤 | `dist/home-feed-filter.js` | 按类型隐藏首页推荐卡片：直播 / 赛事 / 番剧 / 纪录片 / 电影 / … | [docs/home-feed-filter.md](docs/home-feed-filter.md) |
 
 ## 目录结构
 

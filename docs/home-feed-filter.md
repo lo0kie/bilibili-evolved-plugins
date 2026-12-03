@@ -3,7 +3,7 @@
 按类型隐藏 B 站首页推荐流里的卡片。**只做隐藏**，不排序、不改布局 —— 隐藏后剩下的卡片自然回填，
 无限滚动会继续往下加载。
 
-产物：`dist/home-feed-filter.js`（v1.4.0）
+产物：`dist/home-feed-filter.js`（v1.4.2）
 
 ## 开关
 
@@ -13,6 +13,7 @@
 | 开关          | 判据                                                                   |
 | ------------- | ---------------------------------------------------------------------- |
 | 过滤 · 直播   | 链接命中 `live.bilibili.com`，或角标含「直播」                         |
+| 过滤 · 赛事   | 角标含「赛事」（含「游戏赛事」），链接是普通投稿也生效                 |
 | 过滤 · 纪录片 | 角标含「纪录片 / 纪录」                                                |
 | 过滤 · 电影   | 角标含「电影」                                                         |
 | 过滤 · 国创   | 角标含「国创」                                                         |
@@ -22,22 +23,25 @@
 | 过滤 · 课程   | 链接含 `/cheese/`，或角标含「课程 / 课堂」                             |
 | 过滤 · 广告   | 链接含 `cm.bilibili.com`、卡片带 `is-rcmd` 类，或角标含「广告 / 推广」 |
 
-## 判定链路（v1.4.0）
+## 判定链路（v1.4.2）
 
 ```
 1. data-goto / data-type 属性
 2. 卡片结构：.bili-live-card / [class*="live-card"] → 直播，[class*="cheese-card"] → 课程
-3. 角标 class 命中（icon-text / badge / tag / label / corner，可 includes）
-4. 链接：live.bilibili.com → 直播，/cheese/ → 课程
-5. 文本节点扫描：任何 ≤4 字的文本节点整体等于类型词即命中
+3. 链接：live.bilibili.com → 直播（优先于角标）
+4. 角标 class 命中（icon-text / badge / tag / label / corner，可 includes）
+5. 链接：/cheese/ → 课程
+6. 文本节点扫描：任何 ≤4 字的文本节点整体等于类型词即命中
    （跳过 stats / up- / desc / info--bottom 容器，但**不跳标题容器**）
-6. 链接：/bangumi/ → 番剧（PGC 兜底档）
+7. 链接：/bangumi/ → 番剧（PGC 兜底档）
    ↓ 都不中
    video（永不过滤）
 ```
 
-角标排在链接前面，是因为 PGC 的番剧 / 电影 / 纪录片 / 国创 / 综艺 / 电视剧**共用同一个
-`/bangumi/play/` 链接**，只有角标文字能区分。判定不出来的一律 `video` —— 宁可漏杀不可错杀。
+直播链接排在最前面，是为了让带「赛事」角标的赛事直播仍归到「直播」；其余角标排在
+`/cheese/`、`/bangumi/` 链接前面，是因为 PGC 的番剧 / 电影 / 纪录片 / 国创 / 综艺 / 电视剧
+**共用同一个 `/bangumi/play/` 链接**，只有角标文字能区分。判定不出来的一律 `video` ——
+宁可漏杀不可错杀。
 
 两条曾经踩过的坑：
 
@@ -218,6 +222,30 @@ if (hrefs.some(href => href.includes('manga.bilibili.com'))) return 'manga'
 
 实测（只勾「漫画」）：13 张楼层卡里只有漫画那张 `hidden=true`，其余全部保留。
 自检用例补到 12 条，全部通过。
+
+## v1.4.2：新增「赛事」—— 带角标的普通投稿不再落到 `video`
+
+赛事推荐位有两条完全不同的链路，之前都没有对应的类型：
+
+```html
+<!-- 赛事视频：链接是普通投稿，角标是「赛事」 -->
+<div class="floor-single-card">
+  <a href="//www.bilibili.com/video/BV1Kzs36kErx"><img /></a>
+  <div class="badge"><span class="floor-title">赛事</span></div>
+  <div class="bili-video-card__stats--right"><span>游戏赛事</span></div>
+</div>
+
+<!-- 赛事直播：同样带「赛事」角标，但链接仍是 live.bilibili.com -->
+<a href="//live.bilibili.com/21622811">…</a>
+```
+
+旧版没有 `event` 类型，赛事视频最终被归成 `video`，所以勾任何开关都不会隐藏；
+赛事直播虽然能靠链接判成 `live`，但新增角标判定后如果不处理优先级，就会被「赛事」抢走。
+现在：
+
+- 角标文字含「赛事」→ `event`，对应独立的「过滤 · 赛事」开关；
+- `live.bilibili.com` 链接在角标之前判定，赛事直播继续归 `live`，勾「过滤 · 直播」仍然有效；
+- 自检新增「楼层卡·赛事(视频)」和「楼层卡·赛事直播(链接优先)」两条回归用例。
 
 ## v1.4.0：隐藏"占格子的那一层"，让网格真正重排
 

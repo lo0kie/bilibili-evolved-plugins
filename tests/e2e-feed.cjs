@@ -7,6 +7,7 @@ const { launch, createReporter } = require('./harness.cjs')
 
 const OPTIONS = {
   hide_ad: true,
+  hide_event: true,
   hide_live: true,
   hide_bangumi: true,
   hide_variety: true,
@@ -55,6 +56,23 @@ async function main() {
       `Array.from(document.querySelectorAll('[data-bhf-hidden]')).filter(el => el.offsetHeight > 0).length`
     )
     r.check('隐藏的格子不占位', holes === 0, `仍占位 ${holes} 个`)
+
+    // 5. 赛事推荐位：链接是普通投稿，只能靠「赛事」角标识别
+    const eventHidden = await page.eval(`(() => {
+      const card = document.createElement('div')
+      card.className = 'floor-single-card'
+      card.innerHTML =
+        '<a href="//www.bilibili.com/video/BV1Kzs36kErx"><img></a>' +
+        '<div class="badge"><span class="floor-title">赛事</span></div>' +
+        '<div class="bili-video-card__stats--right"><span>游戏赛事</span></div>'
+      document.body.appendChild(card)
+      window.__bhf__.apply()
+      const hidden = card.hasAttribute('data-bhf-hidden') || getComputedStyle(card).display === 'none'
+      card.remove()
+      window.__bhf__.apply()
+      return hidden
+    })()`)
+    r.check('赛事卡被隐藏', eventHidden === true, `hidden=${eventHidden}`)
   } finally {
     r.done()
     await page.close()

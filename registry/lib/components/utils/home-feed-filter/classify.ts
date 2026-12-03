@@ -21,6 +21,7 @@
  */
 
 export type FeedType =
+  | 'event'
   | 'live'
   | 'doc'
   | 'movie'
@@ -42,6 +43,7 @@ export interface TypeDef {
 
 /** 顺序即优先级：越具体的排前面 */
 export const TYPES: TypeDef[] = [
+  { key: 'event', label: '赛事', words: ['赛事'] },
   { key: 'live', label: '直播', words: ['直播'] },
   { key: 'doc', label: '纪录片', words: ['纪录片', '纪录'] },
   { key: 'movie', label: '电影', words: ['电影'] },
@@ -70,6 +72,9 @@ const BADGE_SELECTOR = [
 
 /** 兜底用的精确词表（文本节点整体等于其中之一即命中） */
 const EXACT_WORDS: Array<[string, FeedType]> = [
+  ['赛事', 'event'],
+  ['游戏赛事', 'event'],
+  ['电竞赛事', 'event'],
   ['直播', 'live'],
   ['直播中', 'live'],
   ['正在直播', 'live'],
@@ -250,7 +255,13 @@ export function classify(card: Element, hrefs = hrefsOf(card)): FeedType {
     return 'manga'
   }
 
-  // 1. 角标（class 命中，可以 includes）
+  // 1. 直播链接优先于角标：赛事直播卡带「赛事」角标，但链接仍是 live.bilibili.com。
+  //    先认链接，勾「过滤 · 直播」时才能继续隐藏这类卡；普通赛事视频走下面的角标判定。
+  if (hrefs.some(href => href.includes('live.bilibili.com'))) {
+    return 'live'
+  }
+
+  // 2. 角标（class 命中，可以 includes）
   const badge = badgeText(card)
   if (badge) {
     for (const type of TYPES) {
@@ -260,21 +271,18 @@ export function classify(card: Element, hrefs = hrefsOf(card)): FeedType {
     }
   }
 
-  // 2. 链接里最确定的两类
-  if (hrefs.some(href => href.includes('live.bilibili.com'))) {
-    return 'live'
-  }
+  // 3. 链接里最确定的一类
   if (hrefs.some(href => href.includes('/cheese/'))) {
     return 'cheese'
   }
 
-  // 3. 短叶子文字（精确相等，跳过标题/统计区）
+  // 4. 短叶子文字（精确相等，跳过标题/统计区）
   const byText = textNodeType(card)
   if (byText) {
     return byText
   }
 
-  // 4. PGC 兜底：链接是 /bangumi/ 但没有可读角标，归到"番剧"这一档
+  // 5. PGC 兜底：链接是 /bangumi/ 但没有可读角标，归到"番剧"这一档
   if (hrefs.some(href => href.includes('/bangumi/'))) {
     return 'bangumi'
   }
